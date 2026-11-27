@@ -1,13 +1,48 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+type ModelOption = { id: string; label: string };
 
 export default function Chat() {
   const [input, setInput] = useState('');
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [model, setModel] = useState('');
+  const [modelsError, setModelsError] = useState<string>();
   const { messages, sendMessage } = useChat();
+
+  useEffect(() => {
+    fetch('/api/models')
+      .then(res => res.json())
+      .then(data => {
+        setModels(data.models);
+        setModel(data.defaultModel);
+        setModelsError(data.error);
+      })
+      .catch(() => setModelsError('Could not load models'));
+  }, []);
+
   return (
     <div className="flex flex-col w-full max-w-md py-24 mx-auto stretch">
+      <div className="mb-6">
+        <select
+          className="w-full p-2 border border-zinc-300 dark:bg-zinc-900 dark:border-zinc-800 rounded"
+          value={model}
+          onChange={e => setModel(e.target.value)}
+          aria-label="Model"
+        >
+          {models.map(m => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        {modelsError && (
+          <p className="mt-1 text-sm text-red-500">{modelsError}</p>
+        )}
+      </div>
+
       {messages.map(message => (
         <div key={message.id} className="whitespace-pre-wrap">
           {message.role === 'user' ? 'User: ' : 'AI: '}
@@ -30,7 +65,7 @@ export default function Chat() {
       <form
         onSubmit={e => {
           e.preventDefault();
-          sendMessage({ text: input });
+          sendMessage({ text: input }, { body: { model } });
           setInput('');
         }}
       >

@@ -7,20 +7,16 @@ import {
   createUIMessageStreamResponse,
   toUIMessageStream,
 } from 'ai';
-import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
-
-const litellm = createOpenAI({
-  baseURL: process.env.LITELLM_BASE_URL,
-  apiKey: process.env.LITELLM_API_KEY,
-});
+import { getLanguageModel } from '@/lib/ai/providers';
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { messages, model }: { messages: UIMessage[]; model?: string } =
+    await req.json();
 
   const result = streamText({
-    // LiteLLM public model name (maps to global.anthropic.claude-sonnet-5-5)
-    model: litellm.chat('bedrock/claude-sonnet-latest'),
+    // Resolved through the provider registry; unknown IDs use the default.
+    model: getLanguageModel(model),
     messages: await convertToModelMessages(messages),
     stopWhen: isStepCount(5),
     tools: {
